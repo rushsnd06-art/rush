@@ -1,0 +1,8 @@
+{
+  "latest_version": "1.0.1",
+  "minimum_version": "1.0.1",
+  "force_update": true,
+  "update_message": "يوجد تحديث جديد للتطبيق، حدث الآن للاستمرار.",
+  "android_store_url": "https://play.google.com/store/apps/details?id=com.yourapp.rush",
+  "ios_store_url": "https://apps.apple.com/app/id0000000000"
+}
