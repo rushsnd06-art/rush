@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RUSH - مندوب</title>
+<script type="importmap">{"imports":{"firebase/app":"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js","firebase/firestore":"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"}}</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:tahoma}
+body{background:#000;min-height:100vh}
+.card{width:100%;max-width:400px;background:#0f0f0f;border:2px solid #FFD400;border-radius:20px;padding:20px}
+h1{color:#FFD400;text-align:center;margin-bottom:12px}
+.inp-wrap{position:relative}
+.inp-wrap input{width:100%;padding:12px 40px 12px 12px;margin:6px 0;background:#111;color:#fff;border:1.5px solid #444;border-radius:11px}
+.eye{position:absolute;left:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#FFD400}
+input.normal,select{width:100%;padding:12px;margin:6px 0;background:#111;color:#fff;border:1.5px solid #444;border-radius:11px}
+.btn{width:100%;padding:12px;margin-top:8px;background:#FFD400;color:#000;font-weight:bold;border:none;border-radius:12px;cursor:pointer}
+.btn-b{width:100%;padding:12px;margin-top:8px;background:#111;color:#FFD400;border:1.5px solid #FFD400;border-radius:12px;cursor:pointer;font-weight:bold}
+.hidden{display:none!important}
+#mainApp{position:fixed;inset:0;z-index:5;background:#000;display:flex;flex-direction:column}
+.map-top{height:50%;position:relative;background:#111}
+#realMap{width:100%;height:100%}
+.top-bar{position:absolute;top:10px;left:10px;right:10px;z-index:10;display:flex;gap:6px;flex-wrap:wrap}
+.badge{background:#111;color:#FFD400;border:1.5px solid #FFD400;padding:6px 10px;border-radius:20px;font-size:12px;cursor:pointer}
+.bottom{height:50%;background:#0f0f0f;padding:10px;overflow:auto;border-top:3px solid #FFD400}
+.tab-bar{display:flex;gap:6px;margin-bottom:10px}
+.tab{flex:1;padding:7px;border-radius:20px;border:1.5px solid #FFD400;background:#111;color:#FFD400;font-weight:bold;font-size:11px;cursor:pointer;text-align:center}
+.tab.active{background:#FFD400;color:#000}
+.order{border:1.5px solid #FFD400;border-radius:14px;padding:10px;margin-bottom:8px;background:#181818;color:#fff}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:15px}
+.modal-box{width:100%;max-width:420px;background:#111;border:2px solid #FFD400;border-radius:18px;padding:18px;color:#ddd;max-height:85vh;overflow-y:auto}
+.sub-banner{padding:8px 12px;border-radius:10px;font-size:13px;font-weight:bold;text-align:center;margin-bottom:8px}
+.contact-box{background:#111;border:1.5px dashed #FFD400;border-radius:12px;padding:10px;margin:10px 0;text-align:right}
+.contact-row{display:flex;gap:8px;margin-top:8px}
+.call-btn{flex:1;padding:10px;background:#00ff88;color:#000;border:none;border-radius:10px;font-weight:bold;cursor:pointer;text-align:center;text-decoration:none;display:block}
+.wa-btn{flex:1;padding:10px;background:#25D366;color:#fff;border:none;border-radius:10px;font-weight:bold;cursor:pointer;text-align:center;text-decoration:none;display:block}
+</style>
+</head>
+<body>
+<audio id="notifSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3?filename=notification-sound-7062.mp3" preload="auto"></audio>
+<div id="authScreen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:14px;background:#000">
+ <div class="card" id="loginCard"><h1>RUSH مندوب</h1><input class="normal" id="loginPhone" placeholder="رقم الهاتف"><div class="inp-wrap"><input id="loginPass" type="password" placeholder="الرمز"><span class="eye" onclick="toggleEye('loginPass')">👁️</span></div><button class="btn" onclick="doLogin()">دخول</button><div onclick="showReg()" style="color:#FFD400;text-align:center;margin-top:10px;cursor:pointer">تسجيل جديد</div></div>
+ <div class="card hidden" id="regCard"><h1>تسجيل مندوب</h1><input class="normal" id="inpName" placeholder="اسمك"><input class="normal" id="inpPhone" placeholder="رقم الهاتف"><select id="inpCity"><option value="">اختر مدينتك (فرض)</option></select><select id="inpVehicle"><option>دراجة</option><option>سيارة</option><option>تكتك</option></select><div class="inp-wrap"><input id="inpPass1" type="password" placeholder="الرمز"><span class="eye" onclick="toggleEye('inpPass1')">👁️</span></div><div class="inp-wrap"><input id="inpPass2" type="password" placeholder="تأكيد"><span class="eye" onclick="toggleEye('inpPass2')">👁️</span></div><div style="display:flex;gap:8px;margin:8px 0;color:#fff;font-size:12px"><input type="checkbox" id="chkTerms" style="width:18px"><label>أوافق على <span onclick="openTerms()" style="color:#FFD400;text-decoration:underline">الشروط</span></label></div><button class="btn" id="btnReg" onclick="doReg()">تسجيل</button><div onclick="showLogin()" style="color:#aaa;text-align:center;margin-top:8px;cursor:pointer">دخول</div></div>
+</div>
+<div id="pendingScreen" class="modal hidden"><div class="modal-box" style="text-align:center"><h2 style="color:#FFD400">⏳ بانتظار الموافقة</h2><p style="margin:12px 0;line-height:1.7">تم تسجيلك بنجاح<br>حسابك قيد المراجعة من الإدارة<br>اضغط تواصل مع الإدارة لتفعيلك</p><button class="btn" onclick="contactAdmin()">📱 تواصل واتساب مع الإدارة</button><button class="btn-b" onclick="location.reload()">خروج</button></div></div>
+<div id="expiredScreen" class="modal hidden"><div class="modal-box" style="text-align:center;border-color:#ff3b3b"><h2 style="color:#ff3b3b">⛔ انتهى اشتراكك</h2><p style="margin:12px 0;line-height:1.8">اشتراكك الـ 30 يوم انتهى<br>معش تطلع للعملاء الا لما تجدد<br><br>تواصل مع الإدارة للتجديد</p><div id="expiredInfo" style="background:#1a0000;border:1px solid #ff3b3b;padding:10px;border-radius:10px;font-size:13px;margin:10px 0"></div><button class="btn" style="background:#ff3b3b;color:#fff" onclick="contactAdminExpired()">📱 تواصل للتجديد</button><button class="btn-b" onclick="location.reload()">خروج</button></div></div>
+<div id="termsModal" class="modal hidden"><div class="modal-box"><h3 style="color:#FFD400">الشروط</h3><div id="termsContent" style="max-height:60vh;overflow-y:auto;border:1px solid #333;padding:8px;border-radius:8px;margin:10px 0;line-height:1.8">تحميل...</div><button class="btn-b" onclick="closeTerms()">إغلاق</button></div></div>
+<div id="mainApp" class="hidden">
+ <div class="map-top"><div class="top-bar"><div class="badge" id="cityShow"></div><button class="badge" id="availBtn" onclick="toggleAvail()">🟢 متاح</button><button class="badge" style="border-color:#ff3b3b;color:#ff3b3b" onclick="logout()">خروج</button></div><div id="realMap"></div></div>
+ <div class="bottom">
+  <div id="subscriptionBanner"></div>
+  <div class="tab-bar"><div class="tab active" id="t1" onclick="switchTab(1)">طلبات مفتوحة</div><div class="tab" id="t2" onclick="switchTab(2)">مقبول 🟢</div><div class="tab" id="t3" onclick="switchTab(3)">تم ✅</div></div>
+  <div id="view1"></div><div id="view2" class="hidden"></div><div id="view3" class="hidden"></div>
+ </div>
+</div>
+<div id="priceModal" class="modal hidden"><div class="modal-box"><h3 style="color:#FFD400">حط سعرك</h3><p id="orderInfo" style="font-size:12px;margin:8px 0"></p><input class="normal" id="priceInput" type="number" placeholder="مثلا 15"><button class="btn" onclick="sendOffer()">ارسال عرض</button><button class="btn-b" onclick="closePrice()">الغاء</button></div></div>
+<script type="module">
+import { initializeApp } from "firebase/app";
+import { getFirestore, collection, addDoc, query, where, getDocs, doc, getDoc, onSnapshot, updateDoc, serverTimestamp } from "firebase/firestore";
+const WORKER_URL="https://young-dew-2e99.rushsnd06.workers.dev";
+const firebaseConfig={apiKey:"AIzaSyAgDO3KyIwsiTF1wdOn1PZGsjF-DL_QIkA",authDomain:"rush-702be.firebaseapp.com",projectId:"rush-702be",storageBucket:"rush-702be.firebasestorage.app",messagingSenderId:"258916179138",appId:"1:258916179138:web:d9d98237c7e0805fc0af5b"};
+const MAPS_KEY="AIzaSyAgDO3KyIwsiTF1wdOn1PZGsjF-DL_QIkA";
+const app=initializeApp(firebaseConfig);const db=getFirestore(app);
+let currentMandob=null,currentMandobId=null,map,myPos=null,marker,selectedOrder=null,fromMarker=null,toMarker=null,line=null,isAvailable=true,adminWhatsapp="218913456789";
+let ordersCountBefore=0;
+function extractCoords(text){
+ if(!text) return null;
+ try{text=decodeURIComponent(text);}catch(e){}
+ let patterns=[
+  /@(-?\d+\.\d+),(-?\d+\.\d+)/,
+  /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
+  /!4d(-?\d+\.\d+)!3d(-?\d+\.\d+)/,
+  /[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/,
+  /query=(-?\d+\.\d+),(-?\d+\.\d+)/,
+  /(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/
+ ];
+ for(let p of patterns){
+  let m=text.match(p);
+  if(m){
+   let lat,lng;
+   if(p.source.startsWith("!4d")){lng=parseFloat(m[1]); lat=parseFloat(m[2]);}
+   else{lat=parseFloat(m[1]); lng=parseFloat(m[2]);}
+   if(!isNaN(lat)&&!isNaN(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180) return {lat,lng};
+  }
+ }
+ return null;
+}
+async function resolveViaWorker(link){
+ if(!link) return null;
+ let c=extractCoords(link);
+ if(c) return c;
+ try{
+  let r=await fetch(WORKER_URL+"?url="+encodeURIComponent(link));
+  let d=await r.json();
+  if(d.success && d.lat && d.lng) return {lat:d.lat,lng:d.lng};
+ }catch(e){}
+ return null;
+}
+function checkSub(approvedAt){
+ if(!approvedAt) return {active:true,daysLeft:30,expired:false};
+ let start=approvedAt.toDate?approvedAt.toDate():new Date(approvedAt);
+ let now=new Date();
+ let diff=Math.floor((now-start)/(1000*60*60*24));
+ let left=30-diff;
+ return {active:left>0,daysLeft:left>0?left:0,expired:left<=0,diffDays:diff};
+}
+async function loadCitiesAndAdmin(){
+ try{
+  const s=await getDoc(doc(db,"admin_config","main"));
+  let data=s.data();
+  adminWhatsapp=data?.whatsapp||adminWhatsapp;
+  let cs=data?.cities||{"البيضاء":1,"القبة":1,"شحات":1,"المرج":1,"درنة":1,"طبرق":1,"بنغازي":1};
+  inpCity.innerHTML='<option value="">اختر مدينتك</option>';
+  Object.keys(cs).forEach(c=>inpCity.innerHTML+=`<option value="${c}">${c}</option>`);
+ }catch(e){}
+}
+loadCitiesAndAdmin();
+window.toggleEye=(id)=>{let i=document.getElementById(id); i.type=i.type==="password"?"text":"password";}
+window.showReg=()=>{loginCard.classList.add("hidden");regCard.classList.remove("hidden")}
+window.showLogin=()=>{regCard.classList.add("hidden");loginCard.classList.remove("hidden")}
+window.openTerms=async()=>{termsModal.classList.remove("hidden");try{const s=await getDoc(doc(db,"admin_config","main"));termsContent.innerHTML=s.data()?.termsMandob||s.data()?.mandobTerms||"لا يوجد شروط";}catch(e){}}
+window.closeTerms=()=>termsModal.classList.add("hidden")
+window.logout=()=>location.reload()
+window.contactAdmin=()=>{window.open(`https://wa.me/${adminWhatsapp}?text=السلام عليكم انا مندوب جديد ${inpName.value} ${inpPhone.value} مدينة ${inpCity.value} فعلولي حسابي`,"_blank")}
+window.contactAdminExpired=()=>{window.open(`https://wa.me/${adminWhatsapp}?text=السلام عليكم انا المندوب ${currentMandob?.name||""} ${currentMandob?.phone||""} انتهى اشتراكي 30 يوم نبي نجدد`,"_blank")}
+window.doReg=async()=>{
+ let n=inpName.value.trim(),ph=inpPhone.value.trim(),city=inpCity.value,veh=inpVehicle.value,p1=inpPass1.value.trim(),p2=inpPass2.value.trim();
+ if(!n||!ph||!city||!p1){alert("عبي البيانات واختار مدينتك");return}
+ if(p1!=p2){alert("الرمزين مختلفات");return}
+ if(!chkTerms.checked){alert("وافق على الشروط");return}
+ btnReg.innerText="جاري...";
+ await addDoc(collection(db,"mandobs"),{name:n,phone:ph,city,vehicle:veh,password:p1,status:"pending",isAvailable:false,createdAt:serverTimestamp(),location:null});
+ btnReg.innerText="تسجيل";
+ pendingScreen.classList.remove("hidden");
+}
+window.doLogin=async()=>{
+ let ph=loginPhone.value.trim(),pw=loginPass.value.trim();
+ const q=query(collection(db,"mandobs"),where("phone","==",ph));
+ const snap=await getDocs(q);let f=null;snap.forEach(d=>{if(d.data().password==pw)f={id:d.id,...d.data()}});
+ if(!f){alert("بيانات غلط");return}
+ if(f.status==="pending"||f.status!=="approved"){pendingScreen.classList.remove("hidden");return}
+ if(f.status==="blocked"){alert("حسابك محظور تواصل مع الإدارة");return}
+ currentMandobId=f.id;currentMandob=f;isAvailable=f.isAvailable!==false;
+ let sub=checkSub(f.approvedAt);
+ if(sub.expired){
+   authScreen.classList.add("hidden");
+   expiredScreen.classList.remove("hidden");
+   expiredInfo.innerHTML=`تاريخ الموافقة: ${f.approvedAt?.toDate?f.approvedAt.toDate().toLocaleDateString():''}<br>انتهى منذ ${Math.abs(sub.daysLeft)} يوم<br>30 يوم كملن`;
+   try{await updateDoc(doc(db,"mandobs",f.id),{isAvailable:false,subscriptionExpired:true});}catch(e){}
+   return;
+ }
+ authScreen.classList.add("hidden");mainApp.classList.remove("hidden");cityShow.innerText=f.city;availBtn.innerText=isAvailable?"🟢 متاح":"🔴 مخفي";
+ let banner=document.getElementById("subscriptionBanner");
+ if(sub.daysLeft<=5){
+   banner.innerHTML=`<div class="sub-banner" style="background:#ff3b3b;color:#fff;border:1px solid #ff3b3b">⛔ جدد اشتراكك لتنفيذ مهامك - باقي ${sub.daysLeft} يوم فقط!</div>`;
+ }else{
+   banner.innerHTML=`<div class="sub-banner" style="background:#0e1f14;color:#00ff88;border:1px solid #00ff88">📅 مدة الاشتراك: باقي ${sub.daysLeft} يوم من 30 يوم</div>`;
+ }
+ initMap();
+}
+function initMap(){
+ const citiesCoords={"القبة":{lat:32.7708,lng:22.25},"البيضاء":{lat:32.7627,lng:21.7553},"شحات":{lat:32.8277,lng:21.8621},"المرج":{lat:32.4917,lng:20.8285},"درنة":{lat:32.76,lng:22.6364},"طبرق":{lat:32.08,lng:23.9764},"اجدابيا":{lat:30.7555,lng:20.2117},"بنغازي":{lat:32.1167,lng:20.0667}};
+ let cityPos=citiesCoords[currentMandob.city]||citiesCoords["القبة"];
+ const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${MAPS_KEY}&language=ar`;s.onload=()=>{map=new google.maps.Map(realMap,{center:cityPos,zoom:14}); startWatch(); listenAll();};document.head.appendChild(s)
+}
+function startWatch(){
+ let first=true;
+ navigator.geolocation.watchPosition(p=>{
+  myPos={lat:p.coords.latitude,lng:p.coords.longitude};
+  if(!marker){marker=new google.maps.Marker({position:myPos,map})}else marker.setPosition(myPos);
+  if(first){ map.setCenter(myPos); map.setZoom(15); first=false; }
+  if(currentMandobId) updateDoc(doc(db,"mandobs",currentMandobId),{location:myPos,lastUpdate:serverTimestamp()}).catch(()=>{})
+ },()=>{}, {enableHighAccuracy:true})
+}
+function getKm(a,b,c,d){let R=6371,dLat=(c-a)*Math.PI/180,dLon=(d-b)*Math.PI/180,x=Math.sin(dLat/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)**2;return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+function playSound(){try{document.getElementById("notifSound").play().catch(()=>{});}catch(e){}}
+function listenAll(){
+ const qOpen=query(collection(db,"orders"),where("city","==",currentMandob.city));
+ onSnapshot(qOpen,snap=>{
+  if(snap.size>ordersCountBefore && ordersCountBefore>0) playSound();
+  ordersCountBefore=snap.size;
+  let found=false;
+  view1.innerHTML=""; 
+  snap.forEach(ds=>{
+   let o=ds.data(); 
+   if(o.status!=="open") return;
+   found=true;
+   let km=myPos?getKm(myPos.lat,myPos.lng,o.fromLat,o.fromLng).toFixed(1):"?";
+   let km2=(o.fromLat&&o.toLat)?getKm(o.fromLat,o.fromLng,o.toLat,o.toLng).toFixed(1):"?";
+   let div=document.createElement("div"); div.className="order";
+   div.innerHTML=`<b>👤 ${o.customerName} -> ${o.receiverName}</b><br><small>📍 استلام: ${o.fromLat?.toFixed(4)}<br>📦 تسليم: ${o.toLat?.toFixed(4)||'رابط'} - ${km2} كم<br>يبعد عنك ${km} كم - 📞 ${o.receiverPhone}</small><br><button class="btn" onclick="openOffer('${ds.id}')">💰 حط سعر وشوف الخريطة</button>`;
+   view1.appendChild(div);
+  })
+  if(!found){view1.innerHTML=`<div style="color:#999;text-align:center">لا يوجد طلبات مفتوحة في ${currentMandob.city}</div>`;}
+ });
+ const qAcc=query(collection(db,"orders"),where("selectedMandobId","==",currentMandobId));
+ onSnapshot(qAcc,snap=>{
+  let found=false; view2.innerHTML="";
+  snap.forEach(ds=>{
+   let o=ds.data();
+   if(o.status!=="accepted") return;
+   found=true;
+   let div=document.createElement("div"); div.className="order"; div.style.borderColor="#00ff88";
+   div.innerHTML=`<b style="color:#00ff88">✅ وافق العميل على ${o.selectedPrice} د.ل</b><br>👤 ${o.customerName} -> ${o.receiverName}<br><button class="btn" style="background:#00ff88;color:#000" onclick="startTrip('${ds.id}',${o.fromLat},${o.fromLng},${o.toLat},${o.toLng})">🗺 شوف المسار وافتح GPS</button><button class="btn-b" style="border-color:#ff3b3b;color:#ff3b3b" onclick="cancelOrder('${ds.id}')">❌ كنسلة قبل الاستلام</button>`;
+   view2.appendChild(div);
+  })
+  if(!found) view2.innerHTML='<div style="color:#aaa;text-align:center">لا يوجد طلب مقبول</div>';
+ });
+}
+window.openOffer=async(orderId)=>{
+ if(currentMandob){ let sub=checkSub(currentMandob.approvedAt); if(sub.expired){alert("⛔ انتهى اشتراكك جدد باش تقدر تدير عروض");return} }
+ selectedOrder=orderId;
+ let snap=await getDoc(doc(db,"orders",orderId));
+ let o=snap.data();
+ let finalTo={lat:o.toLat,lng:o.toLng};
+ if(!finalTo.lat && o.receiverLink){
+   orderInfo.innerText="⏳ جاري فك رابط المستلم عبر الوركر...";
+   priceModal.classList.remove("hidden");
+   let resolved=await resolveViaWorker(o.receiverLink);
+   if(resolved) finalTo=resolved;
+ }
+ let km=finalTo.lat&&o.fromLat?getKm(o.fromLat,o.fromLng,finalTo.lat,finalTo.lng).toFixed(1):"?";
+ orderInfo.innerText=`من ${o.customerName} إلى ${o.receiverName} - ${km} كم - مستلم: ${o.receiverPhone}`;
+ priceModal.classList.remove("hidden");
+ if(fromMarker) fromMarker.setMap(null); if(toMarker) toMarker.setMap(null); if(line) line.setMap(null);
+ fromMarker=new google.maps.Marker({position:{lat:o.fromLat,lng:o.fromLng},map,label:"A"});
+ toMarker=new google.maps.Marker({position:{lat:finalTo.lat,lng:finalTo.lng},map,icon:"https://maps.google.com/mapfiles/ms/icons/orange-dot.png",label:"B"});
+ line=new google.maps.Polyline({path:[{lat:o.fromLat,lng:o.fromLng},{lat:finalTo.lat,lng:finalTo.lng}],geodesic:true,strokeColor:"#FFD400",strokeWeight:4,map});
+ let b=new google.maps.LatLngBounds(); b.extend({lat:o.fromLat,lng:o.fromLng}); b.extend({lat:finalTo.lat,lng:finalTo.lng}); map.fitBounds(b);
+}
+window.closePrice=()=>priceModal.classList.add("hidden")
+window.sendOffer=async()=>{
+ let price=priceInput.value.trim(); if(!price){alert("حط السعر");return}
+ let orderSnap=await getDoc(doc(db,"orders",selectedOrder)); let o=orderSnap.data();
+ let kmToFrom=myPos?getKm(myPos.lat,myPos.lng,o.fromLat,o.fromLng).toFixed(1):"?";
+ await addDoc(collection(db,"orders",selectedOrder,"offers"),{mandobId:currentMandobId,mandobName:currentMandob.name,vehicle:currentMandob.vehicle,price, distanceText:`يبعد ${kmToFrom} كم عن الاستلام`,createdAt:serverTimestamp()});
+ alert("تم ارسال عرض "+price+" د.ل"); closePrice(); priceInput.value="";
+}
+window.startTrip=async(id,fLat,fLng,tLat,tLng)=>{
+ switchTab(2);
+ if(fromMarker) fromMarker.setMap(null); if(toMarker) toMarker.setMap(null); if(line) line.setMap(null);
+ let my = myPos || {lat:fLat,lng:fLng};
+ fromMarker=new google.maps.Marker({position:{lat:fLat,lng:fLng},map,label:"A استلام"});
+ toMarker=new google.maps.Marker({position:{lat:tLat,lng:tLng},map,icon:"https://maps.google.com/mapfiles/ms/icons/orange-dot.png",label:"B تسليم"});
+ line=new google.maps.Polyline({path:[my,{lat:fLat,lng:fLng},{lat:tLat,lng:tLng}],geodesic:true,strokeColor:"#00ff88",strokeWeight:5,map});
+ let b=new google.maps.LatLngBounds(); b.extend(my); b.extend({lat:fLat,lng:fLng}); b.extend({lat:tLat,lng:tLng}); map.fitBounds(b);
+ let origin = myPos ? `${myPos.lat},${myPos.lng}` : "";
+ window.open(`https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${fLat},${fLng}&travelmode=driving`, "_blank");
+ let oData=null;
+ try{ let s=await getDoc(doc(db,"orders",id)); oData=s.data(); }catch(e){}
+ let cName=oData?.customerName||"المرسل";
+ let cPhone=oData?.customerPhone||oData?.senderPhone||oData?.fromPhone||oData?.phone||"";
+ let waPhone=cPhone.replace(/[^0-9]/g,'');
+ if(waPhone.startsWith('0')) waPhone='218'+waPhone.substring(1);
+ view2.innerHTML=`<div class="order" style="border-color:#00ff88;text-align:center">
+ <b style="color:#00ff88">🚀 ماشي للاستلام</b><br><small>${fLat.toFixed(5)}, ${fLng.toFixed(5)}</small>
+ <div class="contact-box">
+ <b>👤 المرسل: ${cName}</b><br>
+ <span style="color:#FFD400;font-size:16px">📞 ${cPhone||'رقم غير موجود'}</span>
+ <div class="contact-row">
+ <a class="call-btn" href="tel:${cPhone}">📞 اتصال</a>
+ <a class="wa-btn" href="https://wa.me/${waPhone}?text=السلام عليكم انا مندوب RUSH جايك نستلم الطلب" target="_blank">💬 واتساب</a>
+ </div>
+ </div>
+ <button class="btn" style="background:#00ff88;color:#000" onclick="confirmPicked('${id}',${tLat},${tLng})">📦 تم الاستلام - حولني للمستلم</button>
+ <button class="btn-b" style="border-color:#ff3b3b;color:#ff3b3b" onclick="cancelOrder('${id}')">❌ كنسلة</button>
+ </div>`;
+}
+window.confirmPicked=async(id,tLat,tLng)=>{
+ await updateDoc(doc(db,"orders",id),{status:"picked"});
+ let origin = myPos ? `${myPos.lat},${myPos.lng}` : "";
+ window.open(`https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${tLat},${tLng}&travelmode=driving`, "_blank");
+ let oData=null;
+ try{ let s=await getDoc(doc(db,"orders",id)); oData=s.data(); }catch(e){}
+ let rName=oData?.receiverName||"المستلم";
+ let rPhone=oData?.receiverPhone||oData?.toPhone||"";
+ let waPhone=rPhone.replace(/[^0-9]/g,'');
+ if(waPhone.startsWith('0')) waPhone='218'+waPhone.substring(1);
+ view2.innerHTML=`<div class="order" style="border-color:#FFD400;text-align:center">
+ <b style="color:#FFD400">📦 استلمت - ماشي للتسليم</b><br><small>${tLat.toFixed(5)}, ${tLng.toFixed(5)}</small>
+ <div class="contact-box">
+ <b>👤 المستلم: ${rName}</b><br>
+ <span style="color:#FFD400;font-size:16px">📞 ${rPhone}</span>
+ <div class="contact-row">
+ <a class="call-btn" href="tel:${rPhone}">📞 اتصال بالمستلم</a>
+ <a class="wa-btn" href="https://wa.me/${waPhone}?text=السلام عليكم انا مندوب RUSH جايك نسلمك طلب من ${oData?.customerName||''}" target="_blank">💬 واتساب المستلم</a>
+ </div>
+ </div>
+ <button class="btn" style="background:#FFD400;color:#000" onclick="confirmDelivered('${id}')">✅ تم التسليم - انهاء</button>
+ </div>`;
+}
+window.confirmDelivered=async(id)=>{
+ await updateDoc(doc(db,"orders",id),{status:"delivered",completedAt:serverTimestamp()}); 
+ view2.innerHTML='<div style="color:#00ff88;text-align:center;padding:20px"><h2>✅ تم التسليم</h2><p>العميل حيشوف انه تم</p></div>'; 
+ setTimeout(()=>switchTab(3),1000);
+}
+window.cancelOrder=async(id)=>{if(!confirm("تكنسل قبل الاستلام؟")) return; await updateDoc(doc(db,"orders",id),{status:"open",selectedMandobId:null,selectedPrice:null,selectedMandobName:null});}
+window.switchTab=n=>{document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));view1.classList.add("hidden");view2.classList.add("hidden");view3.classList.add("hidden");if(n==1){t1.classList.add("active");view1.classList.remove("hidden")}if(n==2){t2.classList.add("active");view2.classList.remove("hidden")}if(n==3){t3.classList.add("active");view3.classList.remove("hidden");loadDone()}}
+async function loadDone(){
+ const q=query(collection(db,"orders"),where("selectedMandobId","==",currentMandobId));
+ const snap=await getDocs(q);
+ let h="";let found=false;
+ snap.forEach(d=>{ let o=d.data(); if(o.status!=="delivered") return; found=true; h+=`<div class="order" style="border-color:#00ff88"><b>${o.customerName} -> ${o.receiverName}</b><br>💰 ${o.selectedPrice} د.ل</div>` });
+ if(!found) h='<div style="color:#aaa;text-align:center">لا يوجد</div>';
+ view3.innerHTML=h
+}
+window.toggleAvail=async()=>{
+ let sub=checkSub(currentMandob.approvedAt);
+ if(sub.expired){alert("⛔ اشتراكك منتهي جدد باش تقدر تخدم");return}
+ isAvailable=!isAvailable; availBtn.innerText=isAvailable?"🟢 متاح":"🔴 مخفي"; try{await updateDoc(doc(db,"mandobs",currentMandobId),{isAvailable:isAvailable});}catch(e){}}
+</script>
+</body>
+</html>
