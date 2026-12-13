@@ -38,13 +38,14 @@ input.normal,textarea{width:100%;padding:12px;margin:6px 0;background:#111;color
 </head>
 <body>
 <div id="authScreen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:14px;background:#000">
- <div class="card" id="loginCard"><h1>RUSH 🛵</h1><input class="normal" id="loginPhone" placeholder="رقم الهاتف"><div class="inp-wrap"><input id="loginPass" type="password" placeholder="الرمز"><span class="eye" onclick="toggleEye('loginPass')">👁️</span></div><button class="btn" onclick="doLogin()">دخول</button><div onclick="showReg()" style="color:#FFD400;text-align:center;margin-top:12px;cursor:pointer">حساب جديد</div></div>
+ <div class="card" id="loginCard"><h1>RUSH 🛵</h1><input class="normal" id="loginPhone" placeholder="رقم الهاتف"><div class="inp-wrap"><input id="loginPass" type="password" placeholder="الرمز"><span class="eye" onclick="toggleEye('loginPass')">👁️</span></div><button class="btn" onclick="doLogin()">دخول</button><div onclick="showReg()" style="color:#FFD400;text-align:center;margin-top:12px;cursor:pointer">حساب جديد</div><div onclick="openDeleteAccount()" style="color:#ff3b3b;text-align:center;margin-top:12px;cursor:pointer;font-size:13px">حذف حسابي</div></div>
  <div class="card hidden" id="regCard"><h1>حساب جديد</h1><input class="normal" id="inpName" placeholder="الاسم"><input class="normal" id="inpPhone" placeholder="رقم الهاتف"><div class="inp-wrap"><input id="inpPass1" type="password" placeholder="الرمز"><span class="eye" onclick="toggleEye('inpPass1')">👁️</span></div><div class="inp-wrap"><input id="inpPass2" type="password" placeholder="تأكيد الرمز"><span class="eye" onclick="toggleEye('inpPass2')">👁️</span></div><div style="display:flex;gap:8px;margin:10px 0;color:#fff;font-size:13px"><input type="checkbox" id="chkTerms" style="width:18px"><label>أوافق على <span onclick="openTerms()" style="color:#FFD400;text-decoration:underline;cursor:pointer">الشروط</span></label></div><button class="btn" onclick="doReg()">تسجيل</button><div onclick="showLogin()" style="color:#aaa;text-align:center;margin-top:10px;cursor:pointer">عندك حساب؟ دخول</div></div>
 </div>
 <div id="termsModal" class="modal hidden"><div class="modal-box"><h3 style="color:#FFD400">الشروط</h3><div id="termsContent" style="max-height:60vh;overflow-y:auto;border:1px solid #333;padding:8px;border-radius:8px;margin:10px 0;line-height:1.8">تحميل...</div><button class="btn" onclick="closeTerms()">إغلاق</button></div></div>
 <div id="otpModal" class="modal hidden"><div class="modal-box" style="text-align:center"><h2 style="color:#FFD400">تأكيد الرقم</h2><p id="otpStatus" style="color:#FFD400;font-size:12px;margin:8px 0"></p><input class="normal" id="otpInput" placeholder="000000" style="text-align:center;font-size:20px;letter-spacing:6px"><button class="btn" id="btnVerify" onclick="verifyOtp()">تأكيد</button><div onclick="resendOtp()" style="color:#FFD400;margin-top:10px;cursor:pointer">إعادة ارسال</div></div></div>
+<div id="deleteModal" class="modal hidden"><div class="modal-box" style="text-align:center"><h2 style="color:#ff3b3b">حذف حسابي</h2><p style="font-size:12px;color:#aaa;margin:8px 0">اكتب رقمك ورمزك السري باش نحذفو حسابك نهائياً</p><input class="normal" id="delPhone" placeholder="رقم الهاتف"><div class="inp-wrap"><input id="delPass" type="password" placeholder="الرمز السري"><span class="eye" onclick="toggleEye('delPass')">👁️</span></div><button class="btn btn-danger" onclick="confirmDeleteAccount()">حذف حسابي نهائياً</button><div onclick="closeDeleteAccount()" style="color:#aaa;margin-top:10px;cursor:pointer">إلغاء</div></div></div>
 <div id="mainApp" class="hidden">
- <div class="map-top"><div class="top-bar"><div class="badge" id="cityShow">📍 حدد موقعك</div><div class="badge" id="distShow" style="display:none">📏 - كم</div><button style="padding:7px 10px;border-radius:20px;background:#111;color:#FFD400;border:1.5px solid #FFD400" onclick="logout()">خروج</button></div><div id="realMap"></div></div>
+ <div class="map-top"><div class="top-bar"><div class="badge" id="cityShow">📍 حدد موقعك</div><div class="badge" id="distShow" style="display:none">📏 - كم</div><div style="display:flex;gap:6px"><button style="padding:7px 10px;border-radius:20px;background:#FFD400;color:#000;border:1.5px solid #FFD400;font-weight:bold;font-size:12px" onclick="openManagement()">💬 الإدارة</button><button style="padding:7px 10px;border-radius:20px;background:#111;color:#FFD400;border:1.5px solid #FFD400" onclick="logout()">خروج</button></div></div><div id="realMap"></div></div>
  <div class="bottom">
   <div class="tab-bar"><div class="tab active" id="tabNew" onclick="switchTab('new')">طلب جديد</div><div class="tab" id="tabOffers" onclick="switchTab('offers')">العروض</div><div class="tab" id="tabActive" onclick="switchTab('active')">طلبي</div></div>
   <div id="viewNew">
@@ -70,7 +71,7 @@ https://maps.app.goo.gl/...
 </div>
 <script type="module">
 import { initializeApp } from "firebase/app";
-import { getFirestore, collection, addDoc, query, where, getDocs, doc, getDoc, onSnapshot, updateDoc, serverTimestamp } from "firebase/firestore";
+import { getFirestore, collection, addDoc, query, where, getDocs, doc, getDoc, onSnapshot, updateDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 const WORKER_URL="https://young-dew-2e99.rushsnd06.workers.dev";
 let tempRegData=null,generatedOtp=localStorage.getItem("rush_otp")||null;
 async function sendSMS(phone){ try{const r=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone})});const d=await r.json();if(d.code){generatedOtp=d.code.toString();localStorage.setItem("rush_otp",generatedOtp);otpStatus.innerText="✅ تم ارسال الكود"}else otpStatus.innerText="⚠️ "+(d.resala_response||"فشل");return true;}catch(e){otpStatus.innerText="⚠️ خطأ شبكة";return true;}}
@@ -80,21 +81,52 @@ const app=initializeApp(firebaseConfig);const db=getFirestore(app);
 let currentClient=null,myPos=null,toPos=null,map,myMarker,toMarker,line,activeOrderId=localStorage.getItem("rush_active_order");
 const citiesCoords={"القبة":{lat:32.7708,lng:22.25},"البيضاء":{lat:32.7627,lng:21.7553},"شحات":{lat:32.8277,lng:21.8621},"المرج":{lat:32.4917,lng:20.8285},"درنة":{lat:32.76,lng:22.6364},"طبرق":{lat:32.08,lng:23.9764},"اجدابيا":{lat:30.7555,lng:20.2117},"بنغازي":{lat:32.1167,lng:20.0667}};
 let currentCity="",orderListener=null,offersListener=null;
+let adminMessengerLink="";
+async function loadAdminMessenger(){ try{ const s=await getDoc(doc(db,"admin_config","main")); if(s.exists()) adminMessengerLink=s.data().messenger||""; }catch(e){} }
+loadAdminMessenger();
+window.openManagement=async()=>{
+ if(!adminMessengerLink){ await loadAdminMessenger(); }
+ if(adminMessengerLink){ window.open(adminMessengerLink,"_blank"); }
+ else alert("لم يتم اضافة رابط الماسنجر بعد، تواصل مع الإدارة لاحقاً");
+};
 window.toggleEye=(id)=>{let i=document.getElementById(id); i.type=i.type==="password"?"text":"password";}
 window.showReg=()=>{loginCard.classList.add("hidden");regCard.classList.remove("hidden")}
 window.showLogin=()=>{regCard.classList.add("hidden");loginCard.classList.remove("hidden")}
 window.openTerms=async()=>{termsModal.classList.remove("hidden");try{const s=await getDoc(doc(db,"admin_config","main"));termsContent.innerHTML=s.data()?.termsClient||s.data()?.clientTerms||"";}catch(e){}}
 window.closeTerms=()=>termsModal.classList.add("hidden")
+window.openDeleteAccount=()=>{ delPhone.value=loginPhone.value||""; delPass.value=""; deleteModal.classList.remove("hidden"); }
+window.closeDeleteAccount=()=>deleteModal.classList.add("hidden")
+window.confirmDeleteAccount=async()=>{
+ let ph=delPhone.value.trim(), p=delPass.value.trim();
+ if(!ph||!p){alert("عبي رقمك ورمزك السري");return}
+ if(!confirm("متأكد تبي تحذف حسابك نهائياً؟")) return;
+ try{
+  const q=query(collection(db,"clients"),where("phone","==",ph)); const snap=await getDocs(q);
+  let f=null; snap.forEach(d=>{ if(d.data().password==p) f={id:d.id,...d.data()}; });
+  if(!f){alert("الرقم أو الرمز غلط");return}
+  await deleteDoc(doc(db,"clients",f.id));
+  localStorage.removeItem("rush_active_order"); localStorage.removeItem("rush_otp");
+  deleteModal.classList.add("hidden");
+  alert("تم حذف حسابك ✅");
+  location.reload();
+ }catch(e){alert(e.message)}
+}
 window.switchTab=(t)=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));viewNew.classList.add("hidden");viewOffers.classList.add("hidden");viewActive.classList.add("hidden");if(t=="new"){tabNew.classList.add("active");viewNew.classList.remove("hidden")}if(t=="offers"){tabOffers.classList.add("active");viewOffers.classList.remove("hidden")}if(t=="active"){tabActive.classList.add("active");viewActive.classList.remove("hidden")}}
 window.doReg=async()=>{
  let n=inpName.value.trim(),ph=inpPhone.value.trim(),p1=inpPass1.value.trim(),p2=inpPass2.value.trim();
  if(!n||!ph||!p1){alert("عبي البيانات");return} if(p1!==p2){alert("الرمزين مختلفات");return} if(!chkTerms.checked){alert("وافق على الشروط");return}
+ try{
+  const q=query(collection(db,"clients"),where("phone","==",ph)); const snap=await getDocs(q);
+  if(!snap.empty){alert("الحساب موجود - الرقم هذا مسجل من قبل");return}
+ }catch(e){alert(e.message);return}
  tempRegData={name:n,phone:ph,password:p1}; otpModal.classList.remove("hidden"); otpStatus.innerText="جاري الارسال..."; await sendSMS(ph);
 }
 window.verifyOtp=async()=>{
  let code=otpInput.value.trim();let saved=localStorage.getItem("rush_otp")||generatedOtp;
  if(code!==saved){alert("الكود غلط");return}
  try{
+  const q=query(collection(db,"clients"),where("phone","==",tempRegData.phone)); const snap=await getDocs(q);
+  if(!snap.empty){alert("الحساب موجود - الرقم هذا مسجل من قبل");otpModal.classList.add("hidden");return}
   const ref=await addDoc(collection(db,"clients"),{name:tempRegData.name,phone:tempRegData.phone,password:tempRegData.password,phoneVerified:true,createdAt:serverTimestamp()});
   currentClient={id:ref.id,...tempRegData};localStorage.removeItem("rush_otp");otpModal.classList.add("hidden");authScreen.classList.add("hidden");mainApp.classList.remove("hidden");initMap();
  }catch(e){alert(e.message)}
